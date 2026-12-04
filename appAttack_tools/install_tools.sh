@@ -1,16 +1,22 @@
 install_function() {
     local name="$1"
-    if ! command -v "$name" &> /dev/null; then
-    echo -e "${MAGENTA}Installing ${name}...${NC}"
-    sudo apt update && sudo apt install -y "$name"
-    if [ $? -eq 0 ]; then
-        echo -e "${GREEN}${name} installed successfully!${NC}"
+    local package_status
+
+    # Check whether the apt package is installed
+    package_status=$(dpkg-query -W -f='${Status}' "$name" 2>/dev/null) || package_status=
+
+    if [[ "$package_status" != "install ok installed" ]]; then
+        echo -e "${MAGENTA}Installing ${name}...${NC}"
+
+        if sudo apt update && sudo apt install -y "$name"; then
+            echo -e "${GREEN}${name} installed successfully!${NC}"
+        else
+            echo -e "${RED}Failed to install ${name}.${NC}"
+            return 1
+        fi
     else
-        echo -e "${RED}Failed to install ${name}.${NC}"
+        echo -e "${GREEN}${name} is already installed.${NC}"
     fi
-else
-    echo -e "${GREEN}${name} is already installed.${NC}"
-fi
 }
 
 
