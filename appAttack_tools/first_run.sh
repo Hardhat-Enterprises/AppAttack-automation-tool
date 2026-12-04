@@ -34,8 +34,8 @@ install_brakeman
 install_dredd
 # install_owasp_zap
 install_generate_ai_insights_dependencies
-install_metasploit
 install_sonarqube
+install_function metasploit-framework
 install_function john
 install_function sqlmap
 install_function bandit
@@ -46,10 +46,10 @@ install_function wapiti
 install_function zaproxy
 install_function subfinder
 install_function httpx-toolkit
+install_function hydra
+install_function enum4linux
+install_function whatweb
 
-install_hydra
 install_feroxbuster
 install_theharvester
-install_enum4linux
-install_whatweb
 install_amass
