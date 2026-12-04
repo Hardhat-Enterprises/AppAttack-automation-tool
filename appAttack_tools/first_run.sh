@@ -22,17 +22,11 @@ if ! command -v go &> /dev/null; then
     install_go
 fi
 
-# install_function reaver
-# install_function gobuster
-# install_function bandit
-
-
 install_ollama
 install_osv_scanner
 install_snyk_cli
 install_brakeman
 install_dredd
-# install_owasp_zap
 install_generate_ai_insights_dependencies
 install_sonarqube
 install_function metasploit-framework
@@ -49,6 +43,8 @@ install_function httpx-toolkit
 install_function hydra
 install_function enum4linux
 install_function whatweb
+install_function reaver
+install_function gobuster
 
 install_feroxbuster
 install_theharvester
