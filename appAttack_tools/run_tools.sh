@@ -197,7 +197,7 @@ run_gobuster() {
     OUTPUT_DIR=$1
     output_file="${OUTPUT_DIR}/gobuster_output.txt"
 
-    ech -e "${CYAN}Starting Gobuster scan...${NC}"
+    echo -e "${CYAN}Starting Gobuster scan...${NC}"
     read -p "Enter target URL (e.g., http://127.0.0.1:8080): " url
     read -p "Enter wordlist path (default: /usr/share/wordlists/dirb/common.txt): " wordlist
     wordlist=${wordlist:-/usr/share/wordlists/dirb/common.txt}
