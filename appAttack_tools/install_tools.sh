@@ -1,16 +1,22 @@
 install_function() {
     local name="$1"
-    if ! command -v "$name" &> /dev/null; then
-    echo -e "${MAGENTA}Installing ${name}...${NC}"
-    sudo apt update && sudo apt install -y "$name"
-    if [ $? -eq 0 ]; then
-        echo -e "${GREEN}${name} installed successfully!${NC}"
+    local package_status
+
+    # Check whether the apt package is installed
+    package_status=$(dpkg-query -W -f='${Status}' "$name" 2>/dev/null) || package_status=
+
+    if [[ "$package_status" != "install ok installed" ]]; then
+        echo -e "${MAGENTA}Installing ${name}...${NC}"
+
+        if sudo apt update && sudo apt install -y "$name"; then
+            echo -e "${GREEN}${name} installed successfully!${NC}"
+        else
+            echo -e "${RED}Failed to install ${name}.${NC}"
+            return 1
+        fi
     else
-        echo -e "${RED}Failed to install ${name}.${NC}"
+        echo -e "${GREEN}${name} is already installed.${NC}"
     fi
-else
-    echo -e "${GREEN}${name} is already installed.${NC}"
-fi
 }
 
 
@@ -170,28 +176,6 @@ install_osv_scanner() {
         echo -e "${GREEN}osv-scanner is already installed.${NC}"
     fi
 }
-
-
-
-
-
-
-# Function to install Metasploit if not already installed
-install_metasploit() {
-    if ! command -v msfconsole &> /dev/null; then
-        echo -e "${MAGENTA}Installing Metasploit...${NC}"
-        sudo apt update && sudo apt install -y metasploit-framework
-        if [ $? -eq 0 ]; then
-            echo -e "${GREEN}Metasploit installed successfully!${NC}"
-        else
-            echo -e "${RED}Failed to install Metasploit.${NC}"
-            return 1
-        fi
-    else
-        echo -e "${GREEN}Metasploit is already installed.${NC}"
-    fi
-}
-
 
 
 # Function to install Miranda (UPnP testing tool), if it is not already installed
@@ -561,21 +545,6 @@ install_ollama(){
     fi
 }
 
-# Function to install Hydra (network login cracker)
-install_hydra() {
-    if command -v hydra &> /dev/null; then
-        echo -e "${GREEN}Hydra is already installed.${NC}"
-        return
-    fi
-    echo -e "${CYAN}Installing Hydra...${NC}"
-    sudo apt update && sudo apt install -y hydra
-    if command -v hydra &> /dev/null; then
-        echo -e "${GREEN}Hydra installed successfully!${NC}"
-        hydra -h 2>&1 | head -3
-    else
-        echo -e "${RED}Failed to install Hydra.${NC}"
-    fi
-}
 
 # Function to install Feroxbuster (fast content discovery tool)
 install_feroxbuster() {
@@ -626,36 +595,6 @@ install_theharvester() {
     fi
 }
 
-# Function to install enum4linux (SMB/Samba enumeration tool)
-install_enum4linux() {
-    if command -v enum4linux &> /dev/null; then
-        echo -e "${GREEN}enum4linux is already installed.${NC}"
-        return
-    fi
-    echo -e "${CYAN}Installing enum4linux...${NC}"
-    sudo apt update && sudo apt install -y enum4linux
-    if command -v enum4linux &> /dev/null; then
-        echo -e "${GREEN}enum4linux installed successfully!${NC}"
-    else
-        echo -e "${RED}Failed to install enum4linux.${NC}"
-    fi
-}
-
-# Function to install WhatWeb (web technology fingerprinting tool)
-install_whatweb() {
-    if command -v whatweb &> /dev/null; then
-        echo -e "${GREEN}WhatWeb is already installed.${NC}"
-        return
-    fi
-    echo -e "${CYAN}Installing WhatWeb...${NC}"
-    sudo apt update && sudo apt install -y whatweb
-    if command -v whatweb &> /dev/null; then
-        echo -e "${GREEN}WhatWeb installed successfully!${NC}"
-        whatweb --version
-    else
-        echo -e "${RED}Failed to install WhatWeb.${NC}"
-    fi
-}
 
 # Function to install Amass (network mapping and attack surface discovery)
 install_amass() {
@@ -699,7 +638,7 @@ case $1 in
     owaspzap)   install_function zaproxy ;;
     john)   install_function john ;;
     sqlmap)   install_function sqlmap ;;
-    metasploit)   install_metasploit ;;
+    metasploit)   install_function metasploit-framework ;;
     wapiti)   install_function wapiti ;;
     tshark)   install_function tshark ;;
     binwalk)   install_function binwalk ;;
@@ -712,11 +651,11 @@ case $1 in
     dredd)   install_dredd ;;
     subfinder)   install_subfinder ;;
     ollama)   install_ollama ;;
-    hydra)   install_hydra ;;
+    hydra)   install_function hydra ;;
     feroxbuster)   install_feroxbuster ;;
     theharvester)   install_theharvester ;;
-    enum4linux)   install_enum4linux ;;
-    whatweb)   install_whatweb ;;
+    enum4linux)   install_function enum4linux ;;
+    whatweb)   install_function whatweb ;;
     amass)   install_amass ;;
     *)
     ;;
