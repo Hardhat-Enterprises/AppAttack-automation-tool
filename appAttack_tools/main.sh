@@ -40,26 +40,27 @@ main() {
     echo "" > "$LOG_FILE"
    
     # Check for updates for the installed tools
-    check_updates
+    if check_updates; then
     
-    # Ask if the user wants to output results to a file (with input validation)
-    while true; do
-        read -p "Do you want to output results to a file? (y/n): " output_to_file
-        case "$output_to_file" in
-            [Yy])         
-                read -p "Enter the output file path: " OUTPUT_DIR
-                if [[ ! -d "$OUTPUT_DIR" ]]; then
-                    mkdir -p "$OUTPUT_DIR"
-                fi
-                break ;;
+        # Ask if the user wants to output results to a file (with input validation)
+        while true; do
+            read -p "Do you want to output results to a file? (y/n): " output_to_file
+            case "$output_to_file" in
+                [Yy])         
+                    read -p "Enter the output file path: " OUTPUT_DIR
+                    if [[ ! -d "$OUTPUT_DIR" ]]; then
+                        mkdir -p "$OUTPUT_DIR"
+                    fi
+                    break ;;
             
-            [Nn]) 
-                break  ;;
-            *)
-                echo "Please answer 'y' or 'n'."
-                ;;
-        esac
-    done
+                [Nn]) 
+                    break  ;;
+                *)
+                    echo "Please answer 'y' or 'n'."
+                    ;;
+            esac
+        done
+    fi
 
     #this was hard coded, i just made it dynamic for testing purposes
     #all it does is switch the user role based on their input (with input validation)

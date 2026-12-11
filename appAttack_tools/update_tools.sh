@@ -1,71 +1,99 @@
 #!/bin/bash
+
 # Function to check for updates
 check_updates() {
-    
-    # Prompt user to check for updates
-
     while true; do
         read -p "Do you want to check for updates? (y/n): " check_updates
         case "$check_updates" in
             [Yy])         
                 log_message "Checking for updates..."
-                # Update the APT package lists if they havent been updated in the last day
-                # if [ $(sudo find /var/lib/apt/lists -type f -mtime +1 | wc -l) -gt 0 ]; then
-                #     sudo apt update -qq
-                # fi
-
                 local tool_directory=$(pwd)
-                
-                update_nikto
+
+                #apt managed updates
+                if sudo apt update -qq --error-on=any > /dev/null 2>&1; then
+                    log_message "apt package list updated successfully."
+
+                    update_tool_dpkg metasploit-framework
+                    update_tool_dpkg john
+                    update_tool_dpkg sqlmap
+                    update_tool_dpkg bandit
+                    update_tool_dpkg nmap
+                    update_tool_dpkg nikto
+                    update_tool_dpkg legion
+                    update_tool_dpkg wapiti
+                    update_tool_dpkg zaproxy
+                    #update_tool_dpkg miranda
+                    update_tool_dpkg subfinder
+                    update_tool_dpkg httpx-toolkit
+                    update_tool_dpkg hydra
+                    update_tool_dpkg enum4linux
+                    update_tool_dpkg whatweb
+                    update_tool_dpkg reaver
+                    update_tool_dpkg gobuster
+                    update_tool_dpkg ncrack
+                    update_tool_dpkg aircrack-ng
+                else
+                    log_message "apt package list failed to update. Skipping apt managed updates."
+                fi         
+
+                # Independently managed updates
                 update_brakeman
-                update_sqlmap
-                update_metasploit
-                update_tool_dpkg bandit
-                update_tool_dpkg zaproxy
-                update_tool_dpkg wapiti
-                update_tool_dpkg miranda
-                update_tool_dpkg umap
-                update_tool_dpkg nmap
-                update_tool_dpkg aircrack-ng
-                update_tool_dpkg reaver
-                update_tool_dpkg ncrack
-                update_tool_dpkg john
-                update_tool_dpkg subfinder
-                update_tool_dpkg httpx-toolkit
 
                 cd "$tool_directory"
 
             # Display success message
-                echo -e "${GREEN}Updates checked successfully.${NC}"
-                break ;;
+                echo -e "${GREEN}Update check complete. See log for details.${NC}"
+                return 0 ;;
             
             [Nn]) 
                 echo -e "${YELLOW}Skipping updates check.${NC}"
-                break  ;;
+                return 1 ;;
             *)
                 echo "Please answer 'y' or 'n'."
                 ;;
         esac
     done
-
 }
-
 
 update_tool_dpkg() {
     local name="$1"
-    if ! command -v "$name" &> /dev/null; then
-        sudo apt install -y "$name" > /dev/null 2>&1
-        log_message "${name} installed"
-    else
-        current_version=$(dpkg-query -W -f='${Version}' "${name}" 2>/dev/null)
-        latest_version=$(apt-cache policy "$name" | grep 'Candidate:' | awk '{print $2}')
+    local current_version
+    local latest_version
+    local package_status
 
-        if [ "$current_version" != "$latest_version" ]; then
-            echo -e "${MAGENTA}Updating ${name}...${NC}"
-            sudo apt install -y "$name" > /dev/null 2>&1
-            log_message "${name} updated to version $latest_version"
+    # Check whether the apt package is installed
+    package_status=$(dpkg-query -W -f='${Status}' "$name" 2>/dev/null) || package_status=
+
+    if [[ "$package_status" != "install ok installed" ]]; then
+        echo -e "${MAGENTA}Installing ${name}...${NC}"
+
+        if sudo apt install -y "$name" > /dev/null 2>&1; then
+            log_message "${name} installed successfully!"
         else
-            log_message "${name} is up-to-date (version $current_version)"
+            log_message "Failed to install ${name}"
+            return 1
+        fi
+
+    else
+        current_version=$(dpkg-query -W -f='${Version}' "$name")
+        latest_version=$(apt-cache policy "$name" | awk '/Candidate:/ {print $2}')
+
+        if [[ "$latest_version" == "(none)" ]]; then
+            log_message "No available repository version found for ${name}"
+            return 1
+        fi
+
+        if [[ "$current_version" != "$latest_version" ]]; then
+            echo -e "${MAGENTA}Updating ${name}...${NC}"
+
+            if sudo apt install -y "$name" > /dev/null 2>&1; then
+                log_message "${name} updated from ${current_version} to ${latest_version}"
+            else
+                log_message "Failed to update ${name}"
+                return 1
+            fi
+        else
+            log_message "${name} is up-to-date (version ${current_version})"
         fi
     fi
 }
@@ -79,76 +107,6 @@ update_brakeman() {
         log_message "Failed to update brakeman"
     fi
 }
-
-
-
-# Function to update Nikto (a web server scanner)
-update_nikto() {
-    if ! command -v nikto &> /dev/null; then
-        sudo apt install -y nikto > /dev/null 2>&1
-        log_message "Nikto installed"
-    else
-        cd /tmp
-        if [ -d "nikto" ]; then
-            sudo rm -rf nikto
-        fi
-        git clone https://github.com/sullo/nikto.git > /dev/null 2>&1
-        cd nikto/program
-        sudo cp nikto.pl /usr/local/bin/nikto > /dev/null 2>&1
-        sudo chmod +x /usr/local/bin/nikto
-        log_message "Nikto updated"
-    fi
-}
-
-
-# Function to update sqlmap
-update_sqlmap() {
-    if ! command -v sqlmap &> /dev/null; then
-        echo -e "${MAGENTA}sqlmap is not installed. Installing sqlmap...${NC}"
-        sudo apt update && sudo apt install -y sqlmap
-        log_message "sqlmap installed"
-    else
-        # Check if sqlmap needs an update
-        output=$(sqlmap 2>&1)
-        if echo "$output" | grep -q "you haven't updated sqlmap"; then
-            echo -e "${MAGENTA}sqlmap update available. Updating...${NC}"
-            sudo sqlmap --update
-            log_message "sqlmap updated"
-            elif echo "$output" | grep -q "your sqlmap version is outdated"; then
-            echo -e "${MAGENTA}sqlmap version is outdated. Updating...${NC}"
-            sudo sqlmap --update
-            log_message "sqlmap updated"
-        else
-            log_message "sqlmap is up-to-date"
-        fi
-    fi
-}
-
-# Function to update Metasploit Framework
-update_metasploit() {
-    if ! command -v msfconsole &> /dev/null; then
-        sudo apt update
-        sudo apt install -y metasploit-framework > /dev/null 2>&1
-        if [ $? -eq 0 ]; then
-            log_message "Metasploit Framework installed"
-        else
-            log_message "Failed to install Metasploit Framework"
-            return 1
-        fi
-    else
-        # Check the installed version against the latest available version
-        current_version=$(msfconsole --version | head -n 1 | awk '{print $3}')
-        latest_version=$(apt-cache policy metasploit-framework | grep 'Candidate:' | awk '{print $2}')
-        if [ "$current_version" != "$latest_version" ]; then
-            sudo apt update
-            sudo apt install -y metasploit-framework > /dev/null 2>&1
-            log_message "Metasploit Framework updated to version $latest_version"
-        else
-            log_message "Metasploit Framework is up-to-date (version $current_version)"
-        fi
-    fi
-}
-
 
 # Function to update bettercap
 update_bettercap() {
@@ -217,37 +175,6 @@ update_wifiphisher() {
             log_message "Wifiphisher updated to version $latest_version"
         else
             log_message "Wifiphisher is up-to-date (version $current_version)"
-        fi
-    fi
-}
-
-# Function to update Reaver
-update_reaver() {
-    if ! command -v reaver &> /dev/null; then
-        echo -e "${MAGENTA}Installing Reaver...${NC}"
-        sudo apt update > /dev/null 2>&1
-        sudo apt install -y reaver > /dev/null 2>&1
-        log_message "Reaver installed"
-    else
-        current_version=$(reaver -h 2>&1 | grep -oP '(?<=Reaver v)[0-9.]+')
-        latest_version=$(curl -s https://github.com/t6x/reaver-wps-fork-t6x/releases/latest | grep -oP 'v\K[0-9.]+')
-
-        if [ "$current_version" != "$latest_version" ]; then
-            echo -e "${MAGENTA}Updating Reaver...${NC}"
-            cd /tmp
-            if [ -d "reaver-wps-fork-t6x" ]; then
-                sudo rm -rf reaver-wps-fork-t6x
-            fi
-            git clone https://github.com/t6x/reaver-wps-fork-t6x.git > /dev/null 2>&1
-            cd reaver-wps-fork-t6x/src || return 1
-            ./configure > /dev/null 2>&1
-            make > /dev/null 2>&1
-            sudo make install > /dev/null 2>&1
-            cd ~ || return 1
-            sudo rm -rf /tmp/reaver-wps-fork-t6x
-            log_message "Reaver updated to version $latest_version"
-        else
-            log_message "Reaver is up-to-date (version $current_version)"
         fi
     fi
 }
